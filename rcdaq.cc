@@ -301,6 +301,8 @@ struct sockaddr_in si_mine;
 #define MONITORINGPORT 9930
 
 
+devicevector BeginRun_DeviceList;
+devicevector EndRun_DeviceList;
 devicevector DeviceList;
 
 
@@ -694,7 +696,7 @@ int daq_setEventFormat(const int f, std::ostream& os )
       return -1;
     }
       
-  if (DeviceList.size())
+  if (DeviceList.size() || BeginRun_DeviceList.size() || EndRun_DeviceList.size() )
     {
       os << "Cannot switch format after devices are defined" << endl;
       return -1;
@@ -1785,11 +1787,16 @@ int daq_begin(const int irun, std::ostream& os)
   fillBuffer->setDirty(1);
 
   run_volume = 0;
-  
-  device_init();
+
+  // we are doing only the beginrun init first
+  BeginRun_device_init();
   
   // readout the begin-run event
   readout(BEGRUNEVENT);
+
+  // now we are initializing the rest
+  device_init();
+  EndRun_device_init();
   
   //now enable the interrupts and reset the deadtime
   enable_trigger();
@@ -1868,9 +1875,13 @@ int daq_end(std::ostream& os)
     }
   
   disable_trigger();
+
+  BeginRun_device_endrun();
+
   device_endrun();
 
   readout(ENDRUNEVENT);
+  EndRun_device_endrun();
   
   // for ( auto it = daqBufferVector.begin(); it!= daqBufferVector.end(); ++it)
   //   {
@@ -2056,7 +2067,18 @@ void * EventLoop( void *arg)
 
 int add_readoutdevice ( daq_device *d)
 {
-  DeviceList.push_back (d);
+  if ( d->GetEvtType() == 9)
+    {
+      BeginRun_DeviceList.push_back (d);
+    }
+  else if ( d->GetEvtType() == 12)
+    {
+      EndRun_DeviceList.push_back (d);
+    }
+  else
+    {
+      DeviceList.push_back (d);
+    }
   return 0;
 
 }
@@ -2069,8 +2091,32 @@ int device_init()
 
   for ( d_it = DeviceList.begin(); d_it != DeviceList.end(); ++d_it)
     {
-      //      cout << "calling init on "; 
-      //(*d_it)->identify();
+      (*d_it)->init();
+    }
+
+  return 0;
+}
+
+int BeginRun_device_init()
+{
+
+  deviceiterator d_it;
+
+  for ( d_it = BeginRun_DeviceList.begin(); d_it != BeginRun_DeviceList.end(); ++d_it)
+    {
+      (*d_it)->init();
+    }
+
+  return 0;
+}
+
+int EndRun_device_init()
+{
+
+  deviceiterator d_it;
+
+  for ( d_it = EndRun_DeviceList.begin(); d_it != EndRun_DeviceList.end(); ++d_it)
+    {
       (*d_it)->init();
     }
 
@@ -2079,16 +2125,31 @@ int device_init()
 
 int device_endrun()
 {
-
   deviceiterator d_it;
-
   for ( d_it = DeviceList.begin(); d_it != DeviceList.end(); ++d_it)
     {
-      //      cout << "calling init on "; 
-      //(*d_it)->identify();
       (*d_it)->endrun();
     }
+  return 0;
+}
 
+int BeginRun_device_endrun()
+{
+  deviceiterator d_it;
+  for ( d_it = BeginRun_DeviceList.begin(); d_it != BeginRun_DeviceList.end(); ++d_it)
+    {
+      (*d_it)->endrun();
+    }
+  return 0;
+}
+
+int EndRun_device_endrun()
+{
+  deviceiterator d_it;
+  for ( d_it = EndRun_DeviceList.begin(); d_it != EndRun_DeviceList.end(); ++d_it)
+    {
+      (*d_it)->endrun();
+    }
   return 0;
 }
 
@@ -2168,7 +2229,17 @@ int rearm(const int etype)
 
   deviceiterator d_it;
 
+  for ( d_it = BeginRun_DeviceList.begin(); d_it != BeginRun_DeviceList.end(); ++d_it)
+    {
+      (*d_it)->rearm(etype);
+    }
+
   for ( d_it = DeviceList.begin(); d_it != DeviceList.end(); ++d_it)
+    {
+      (*d_it)->rearm(etype);
+    }
+
+  for ( d_it = EndRun_DeviceList.begin(); d_it != EndRun_DeviceList.end(); ++d_it)
     {
       (*d_it)->rearm(etype);
     }
@@ -2187,11 +2258,22 @@ void set_eventsizes()
       size = EVTHEADERLENGTH;
 
 
+      for ( d_it = BeginRun_DeviceList.begin(); d_it != BeginRun_DeviceList.end(); ++d_it)
+	{
+	  size += (*d_it)->max_length(i) ;
+	}
+
       for ( d_it = DeviceList.begin(); d_it != DeviceList.end(); ++d_it)
 	{
 	  size += (*d_it)->max_length(i) ;
 	}
 
+      for ( d_it = EndRun_DeviceList.begin(); d_it != EndRun_DeviceList.end(); ++d_it)
+	{
+	  size += (*d_it)->max_length(i) ;
+	}
+
+      
       Eventsize[i] = size;
       if (size>EVTHEADERLENGTH)
 	cout << "Event id " << i << " size " << size << endl;
@@ -2453,7 +2535,17 @@ int daq_list_readlist(std::ostream& os)
 
   deviceiterator d_it;
 
+  for ( d_it = BeginRun_DeviceList.begin(); d_it != BeginRun_DeviceList.end(); ++d_it)
+    {
+      (*d_it)->identify(os);
+    }
+
   for ( d_it = DeviceList.begin(); d_it != DeviceList.end(); ++d_it)
+    {
+      (*d_it)->identify(os);
+    }
+
+  for ( d_it = EndRun_DeviceList.begin(); d_it != EndRun_DeviceList.end(); ++d_it)
     {
       (*d_it)->identify(os);
     }
@@ -2473,12 +2565,24 @@ int daq_clear_readlist(std::ostream& os)
 
   deviceiterator d_it;
 
+  for ( d_it = BeginRun_DeviceList.begin(); d_it != BeginRun_DeviceList.end(); ++d_it)
+    {
+      delete (*d_it);
+    }
   for ( d_it = DeviceList.begin(); d_it != DeviceList.end(); ++d_it)
     {
       delete (*d_it);
     }
+  for ( d_it = EndRun_DeviceList.begin(); d_it != EndRun_DeviceList.end(); ++d_it)
+    {
+      delete (*d_it);
+    }
 
+
+  BeginRun_DeviceList.clear();
   DeviceList.clear();
+  EndRun_DeviceList.clear();
+
   os << MyHostName << "Readlist cleared" << endl;
 
   return 0;

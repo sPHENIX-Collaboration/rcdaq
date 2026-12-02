@@ -44,6 +44,8 @@ public:
       return m_subeventid;
     }
 
+  virtual long GetEvtType() const {return m_eventType;};
+
   static int formatPacketHdr(int * adr);
   
  protected:

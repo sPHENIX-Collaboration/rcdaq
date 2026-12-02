@@ -20,8 +20,16 @@ int Command( const int command);
 char * obtain_pidfilename();
 
 int switch_buffer(const int flag);
+
+int BeginRun_device_init();
 int device_init();
+int EndRun_device_init();
+
+int BeginRun_device_endrun();
 int device_endrun();
+int EndRun_device_endrun();
+
+
 int readout(const int etype);
 int rearm(const int etype);
 int rcdaq_init(const int);
