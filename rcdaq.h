@@ -29,7 +29,6 @@ int BeginRun_device_endrun();
 int device_endrun();
 int EndRun_device_endrun();
 
-
 int readout(const int etype);
 int rearm(const int etype);
 int rcdaq_init(const int);

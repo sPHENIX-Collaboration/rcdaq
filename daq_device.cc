@@ -21,7 +21,8 @@
 
 daq_device::daq_device()
 {
-
+  m_subeventid = 0;
+  m_eventType = 0;
 }
 
 

@@ -2067,11 +2067,11 @@ void * EventLoop( void *arg)
 
 int add_readoutdevice ( daq_device *d)
 {
-  if ( d->GetEvtType() == 9)
+  if ( d->GetEvtType() == BEGRUNEVENT)
     {
       BeginRun_DeviceList.push_back (d);
     }
-  else if ( d->GetEvtType() == 12)
+  else if ( d->GetEvtType() == ENDRUNEVENT)
     {
       EndRun_DeviceList.push_back (d);
     }
@@ -2179,9 +2179,26 @@ int readout(const int etype)
   Event_number++;
   Event_number_at_last_end = Event_number;
 
-  for ( d_it = DeviceList.begin(); d_it != DeviceList.end(); ++d_it)
+  if (etype == BEGRUNEVENT)
     {
-      len += fillBuffer->addSubevent ( (*d_it) );
+      for ( d_it = BeginRun_DeviceList.begin(); d_it != BeginRun_DeviceList.end(); ++d_it)
+	{
+	  len += fillBuffer->addSubevent ( (*d_it) );
+	}
+    }
+  else if (etype == ENDRUNEVENT)
+    {
+      for ( d_it = EndRun_DeviceList.begin(); d_it != EndRun_DeviceList.end(); ++d_it)
+	{
+	  len += fillBuffer->addSubevent ( (*d_it) );
+	}
+    }
+  else
+    {
+      for ( d_it = DeviceList.begin(); d_it != DeviceList.end(); ++d_it)
+	{
+	  len += fillBuffer->addSubevent ( (*d_it) );
+	}
     }
 
   run_volume += 4*len;

@@ -32,8 +32,6 @@ public:
 private:
   subevtdata_ptr sevt;
   unsigned int number_of_words;
-  int m_eventType;
-  int m_subeventid;
   std::string filename;
   int _maxlength;
   int _delete_flag;

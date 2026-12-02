@@ -30,8 +30,6 @@ public:
 
 private:
   subevtdata_ptr sevt;
-  int m_eventType;
-  int m_subeventid;
   std::string _command;
   int _verbose;
 
